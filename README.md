@@ -19,7 +19,7 @@ This beats email forwarding because the reply really leaves from the original ac
 
 ## Running it
 
-Open `SmartInbox.xcodeproj` in Xcode and run on an iPhone. Signing is automatic with team `6K96F5BYTN`, and the bundle ID is `smartinbox`. Requires iOS 26+.
+Open `SmartInbox.xcodeproj` in Xcode 27 and run on an iPhone. Signing is automatic with team `6K96F5BYTN`, and the bundle ID is `smartinbox`. Requires iOS 26+.
 
 Inbound and outbound both work in the Simulator, but the Simulator's Shortcuts app can't run shortcuts, so test real sends on a device.
 

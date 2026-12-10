@@ -55,11 +55,13 @@ Works on iPhone, iPad and Mac. Ask requires a device that supports Apple Intelli
 inbox,shortcuts,triage,email,unified,automation,productivity,messages,todo,gmail,outlook,agenda
 
 ## Support URL
-https://github.com/rush-automations/smart-inbox
-(Use a public page you control. If the repo stays private, a simple support page or a mailto-style contact page on your site works too.)
+https://rush-automations.github.io/smart-inbox/
 
 ## Marketing URL (optional)
-Leave blank, or use the same page as Support.
+https://rush-automations.github.io/smart-inbox/
+
+## Privacy Policy URL (App Privacy)
+https://rush-automations.github.io/smart-inbox/privacy/
 
 ## Version
 1.0

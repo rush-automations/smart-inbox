@@ -1,4 +1,4 @@
-name: iOS App Store
+name: App Store (iOS + Mac)
 
 on:
   workflow_dispatch:
@@ -13,6 +13,14 @@ on:
       build_number:
         description: Optional build number override (defaults to the current Unix timestamp)
         type: string
+      platforms:
+        description: Which apps to build
+        type: choice
+        default: both
+        options:
+          - both
+          - ios
+          - mac
       runner:
         description: Xcode 27 or the macOS 26 Intel fallback
         type: choice
@@ -25,13 +33,20 @@ permissions:
   contents: read
 
 concurrency:
-  group: smart-inbox-ios-release
+  group: smart-inbox-release
   cancel-in-progress: false
 
 jobs:
-  ios:
+  release:
+    name: ${{ matrix.platform == 'mac' && 'Mac (Catalyst)' || 'iOS' }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.platforms == 'both' && '["ios","mac"]' || format('["{0}"]', inputs.platforms)) }}
+    env:
+      PLATFORM: ${{ matrix.platform }}
     steps:
       - name: Require the default branch for uploads
         if: inputs.upload && github.ref != 'refs/heads/main'
@@ -67,24 +82,37 @@ jobs:
             settings+=("MARKETING_VERSION=$INPUT_VERSION")
           fi
 
+          if [[ "$PLATFORM" == mac ]]; then
+            destination='generic/platform=macOS,variant=Mac Catalyst'
+          else
+            destination='generic/platform=iOS'
+          fi
+
           archive="$RUNNER_TEMP/SmartInbox.xcarchive"
           xcodebuild archive \
             -project SmartInbox.xcodeproj \
             -scheme SmartInbox \
             -configuration Release \
-            -destination 'generic/platform=iOS' \
+            -destination "$destination" \
             -archivePath "$archive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
             "${settings[@]}"
 
           app="$archive/Products/Applications/SmartInbox.app"
-          codesign --force --sign - "$app"
+          if [[ "$PLATFORM" == mac ]]; then
+            # Keep the sandbox entitlement in the archive: export re-signs with it, and the Mac App Store requires it.
+            codesign --force --sign - --entitlements Config/SmartInbox-Mac.entitlements "$app"
+            info="$app/Contents/Info.plist"
+          else
+            codesign --force --sign - "$app"
+            info="$app/Info.plist"
+          fi
           codesign --verify --strict "$app"
 
-          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
-          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")"
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$info")"
+          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$info")"
           printf 'bundle_id=%s\nversion=%s\nbuild_number=%s\n' "$bundle_id" "$version" "$build_number" >> "$GITHUB_OUTPUT"
-          printf 'Archived `%s` version `%s`, build `%s`.\n' "$bundle_id" "$version" "$build_number" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Archived %s `%s` version `%s`, build `%s`.\n' "$PLATFORM" "$bundle_id" "$version" "$build_number" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify the destination app
         if: inputs.upload
@@ -119,4 +147,5 @@ jobs:
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID"
 
-          echo 'Uploaded to [Smart Notification Center](https://appstoreconnect.apple.com/apps/6845576716/distribution/ios/version/inflight).' >> "$GITHUB_STEP_SUMMARY"
+          store_platform=$([[ "$PLATFORM" == mac ]] && echo macos || echo ios)
+          echo "Uploaded the $PLATFORM build to [Smart Notification Center](https://appstoreconnect.apple.com/apps/6845576716/distribution/$store_platform/version/inflight)." >> "$GITHUB_STEP_SUMMARY"

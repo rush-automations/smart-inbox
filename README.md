@@ -19,7 +19,15 @@ This beats email forwarding because the reply really leaves from the original ac
 
 ## Running it
 
-Open `SmartInbox.xcodeproj` in Xcode 27 and run on an iPhone. Signing is automatic with team `6K96F5BYTN`, and the bundle ID is `smartinbox`. Requires iOS 26+.
+Open `SmartInbox.xcodeproj` in Xcode 27 and run on an iPhone, or choose **My Mac** to run the Mac app (Mac Catalyst). Signing is automatic with team `6K96F5BYTN`, and both apps use the bundle ID `smartinbox`, so a single App Store record covers both (universal purchase). Requires iOS 26+ or macOS 26+.
+
+On the Mac:
+- **Add** in ☰ › Shortcuts opens Shortcuts' own import dialog.
+- The Inbox folder is at `~/Library/Containers/smartinbox/Data/Documents/Inbox`, and Shortcuts can open it in Finder.
+- Replies, Shortcuts callbacks and Ask all work the same as on iPhone.
+- The Mac build is sandboxed (`Config/SmartInbox-Mac.entitlements`).
+
+The icon is an Icon Composer file (`SmartInbox/AppIcon.icon`). It pairs a black fill with a white glyph layer that `tools/icon/make_icon.swift` draws, so iOS and macOS each render a full-bleed icon in their own shape.
 
 Inbound and outbound both work in the Simulator, but the Simulator's Shortcuts app can't run shortcuts, so test real sends on a device.
 
@@ -27,7 +35,7 @@ The project uses Xcode's synced folders: drop a file into `SmartInbox/` and it's
 
 ## App Store deployment
 
-Run **Actions → iOS App Store → Run workflow** in GitHub. The default run verifies a Release archive. Select `main` and enable **Upload the archive to App Store Connect** to sign the archive and send it to [Smart Notification Center](https://appstoreconnect.apple.com/apps/6845576716/distribution/ios/version/inflight).
+Run **Actions → App Store (iOS + Mac) → Run workflow** in GitHub. Choose **both**, **ios** or **mac**. The default run verifies a Release archive for each. Select `main` and enable **Upload the archive to App Store Connect** to sign the archive and send it to [Smart Notification Center](https://appstoreconnect.apple.com/apps/6845576716/distribution/ios/version/inflight). Mac uploads need macOS added as a platform on that App Store Connect app first.
 
 The release uses the Xcode project's marketing version and a UTC Unix timestamp as its build number. Both can be overridden at dispatch. GitHub Actions uses the `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and `APP_STORE_CONNECT_API_KEY_P8` repository secrets for destination verification and Xcode cloud signing.
 

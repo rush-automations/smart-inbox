@@ -1,6 +1,14 @@
 import SwiftUI
 import UIKit
 
+enum Platform {
+    #if targetEnvironment(macCatalyst)
+    static let isMac = true
+    #else
+    static let isMac = false
+    #endif
+}
+
 /// The control plane's "connect" screen: ready-made shortcuts, each installed with one tap,
 /// plus the doors any shortcut of your own can use.
 struct ShortcutsGalleryView: View {
@@ -13,7 +21,9 @@ struct ShortcutsGalleryView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Tap Add, then choose Shortcuts in the share sheet. Each one uses only Apple's built-in actions and this app's own.")
+                    Text(Platform.isMac
+                         ? "Click Add and Shortcuts opens to add it. Each one uses only Apple's built-in actions and this app's own."
+                         : "Tap Add, then choose Shortcuts in the share sheet. Each one uses only Apple's built-in actions and this app's own.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -29,9 +39,13 @@ struct ShortcutsGalleryView: View {
                 Section {
                     Button {
                         DropFolder.prepare()
+                        #if targetEnvironment(macCatalyst)
+                        openURL(DropFolder.url)   // reveals the folder in Finder
+                        #else
                         if let url = URL(string: "shareddocuments://" + DropFolder.url.path) { openURL(url) }
+                        #endif
                     } label: {
-                        Label("Open the Inbox folder in Files", systemImage: "folder")
+                        Label(Platform.isMac ? "Show the Inbox folder in Finder" : "Open the Inbox folder in Files", systemImage: "folder")
                     }
                     LabeledContent("Add by link", value: "smartinbox://add?title=…")
                         .font(.caption)
@@ -59,7 +73,18 @@ struct ShortcutsGalleryView: View {
     }
 
     private func add(_ preset: PresetShortcut) {
-        if let url = try? preset.shareableFileURL() { sharing = SharedFile(preset: preset, url: url) }
+        guard let url = try? preset.shareableFileURL() else { return }
+        #if targetEnvironment(macCatalyst)
+        // On the Mac, opening a .shortcut file shows Shortcuts' own "Add Shortcut" dialog.
+        UIApplication.shared.open(url) { opened in
+            if opened {
+                preset.isInstalled = true
+                installed.insert(preset.id)
+            }
+        }
+        #else
+        sharing = SharedFile(preset: preset, url: url)
+        #endif
     }
 }
 

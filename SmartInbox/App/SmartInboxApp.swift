@@ -18,6 +18,7 @@ struct SmartInboxApp: App {
                     let n = DropFolder.importAll()
                     if n > 0 { router.show("\(n) new item\(n == 1 ? "" : "s") from Shortcuts") }
                     #if DEBUG
+                    ScreenshotMode.prepare(router: router)
                     // Replays URLs from SI_TEST_URLS (space-separated) through the real router.
                     // simctl: SIMCTL_CHILD_SI_TEST_URLS="smartinbox://add?..." xcrun simctl launch …
                     for raw in (ProcessInfo.processInfo.environment["SI_TEST_URLS"] ?? "").split(separator: " ") {

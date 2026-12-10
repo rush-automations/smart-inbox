@@ -83,6 +83,15 @@ struct InboxView: View {
             .navigationTitle(tab == .inbox ? "Smart Inbox" : tab.rawValue)
             .navigationDestination(for: UUID.self) { id in ItemDetailView(itemID: id) }
             .toolbar { toolbar }
+            #if DEBUG
+            .onAppear {
+                switch ScreenshotMode.env["SI_SHEET"] {
+                case "ask": sheet = .ask
+                case "shortcuts": sheet = .shortcuts
+                default: break
+                }
+            }
+            #endif
             .sheet(item: $sheet) { sheet in
                 switch sheet {
                 case .ask: ChatView()

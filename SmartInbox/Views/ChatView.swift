@@ -23,6 +23,9 @@ struct ChatView: View {
                     conversation
                 }
             }
+            #if DEBUG
+            .task { if let q = ScreenshotMode.env["SI_ASK"], agent.messages.isEmpty { agent.send(q) } }
+            #endif
             .navigationTitle("Ask Your Inbox")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

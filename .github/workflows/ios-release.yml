@@ -13,6 +13,13 @@ on:
       build_number:
         description: Optional build number override (defaults to the current Unix timestamp)
         type: string
+      runner:
+        description: Xcode 27 or the macOS 26 Intel fallback
+        type: choice
+        default: xcode-27
+        options:
+          - xcode-27
+          - macos-26-intel
 
 permissions:
   contents: read
@@ -23,7 +30,7 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: xcode-27
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     steps:
       - name: Require the default branch for uploads

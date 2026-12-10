@@ -19,11 +19,19 @@ This beats email forwarding because the reply really leaves from the original ac
 
 ## Running it
 
-Open `SmartInbox.xcodeproj` in Xcode 27 and run on an iPhone. Signing is automatic with team `6K96F5BYTN`, and the bundle id is `com.rushautomations.smartinbox`. Requires iOS 26+.
+Open `SmartInbox.xcodeproj` in Xcode and run on an iPhone. Signing is automatic with team `6K96F5BYTN`, and the bundle ID is `smartinbox`. Requires iOS 26+.
 
 Inbound and outbound both work in the Simulator, but the Simulator's Shortcuts app can't run shortcuts, so test real sends on a device.
 
 The project uses Xcode's synced folders: drop a file into `SmartInbox/` and it's in the target. No project generator is needed.
+
+## App Store deployment
+
+Run **Actions → iOS App Store → Run workflow** in GitHub. The default run verifies a Release archive. Select `main` and enable **Upload the archive to App Store Connect** to sign the archive and send it to [Smart Notification Center](https://appstoreconnect.apple.com/apps/6845576716/distribution/ios/version/inflight).
+
+The release uses the Xcode project's marketing version and a UTC Unix timestamp as its build number. Both can be overridden at dispatch. GitHub Actions uses the `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and `APP_STORE_CONNECT_API_KEY_P8` repository secrets for destination verification and Xcode cloud signing.
+
+After Apple processes the build, choose it for the version in App Store Connect when preparing an App Review submission.
 
 ## Opinionated starter Shortcuts
 

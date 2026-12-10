@@ -1,0 +1,115 @@
+name: iOS App Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload the archive to App Store Connect
+        type: boolean
+        default: false
+      marketing_version:
+        description: Optional version override (for example, 1.0)
+        type: string
+      build_number:
+        description: Optional build number override (defaults to the current Unix timestamp)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-inbox-ios-release
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Require the default branch for uploads
+        if: inputs.upload && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run App Store uploads from main."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check Xcode
+        run: xcodebuild -version
+
+      - name: Archive Smart Inbox
+        id: archive
+        env:
+          INPUT_VERSION: ${{ inputs.marketing_version }}
+          INPUT_BUILD: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+
+          build_number="${INPUT_BUILD:-$(date -u +%s)}"
+          version_pattern='^[0-9]+(\.[0-9]+){0,2}$'
+          if [[ ! "$build_number" =~ $version_pattern ]] ||
+             [[ -n "$INPUT_VERSION" && ! "$INPUT_VERSION" =~ $version_pattern ]]; then
+            echo "::error::Versions must contain one to three dot-separated integers."
+            exit 1
+          fi
+
+          settings=("CURRENT_PROJECT_VERSION=$build_number")
+          if [[ -n "$INPUT_VERSION" ]]; then
+            settings+=("MARKETING_VERSION=$INPUT_VERSION")
+          fi
+
+          archive="$RUNNER_TEMP/SmartInbox.xcarchive"
+          xcodebuild archive \
+            -project SmartInbox.xcodeproj \
+            -scheme SmartInbox \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$archive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+            "${settings[@]}"
+
+          app="$archive/Products/Applications/SmartInbox.app"
+          codesign --force --sign - "$app"
+          codesign --verify --strict "$app"
+
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
+          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")"
+          printf 'bundle_id=%s\nversion=%s\nbuild_number=%s\n' "$bundle_id" "$version" "$build_number" >> "$GITHUB_OUTPUT"
+          printf 'Archived `%s` version `%s`, build `%s`.\n' "$bundle_id" "$version" "$build_number" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify the destination app
+        if: inputs.upload
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          BUNDLE_ID: ${{ steps.archive.outputs.bundle_id }}
+        run: node .github/scripts/verify-app-store-app.cjs
+
+      - name: Sign and upload to App Store Connect
+        if: inputs.upload
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_dir="$(mktemp -d "$RUNNER_TEMP/asc.XXXXXXXX")"
+          trap 'rm -rf "$key_dir"' EXIT
+          key_path="$key_dir/AuthKey_${KEY_ID}.p8"
+          printf '%s\n' "$KEY_P8" > "$key_path"
+          unset KEY_P8
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/SmartInbox.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist Config/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key_path" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+
+          echo 'Uploaded to [Smart Notification Center](https://appstoreconnect.apple.com/apps/6845576716/distribution/ios/version/inflight).' >> "$GITHUB_STEP_SUMMARY"

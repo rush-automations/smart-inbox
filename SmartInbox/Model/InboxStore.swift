@@ -68,6 +68,9 @@ final class InboxStore {
         if let v = d.originalURL?.nilIfBlank { item.originalURL = v }
         if let v = d.replyShortcut?.nilIfBlank { item.replyShortcutOverride = v }
         if !d.extraActions.isEmpty { item.extraActions = d.extraActions }
+        if item.account == nil, let address = ProfileStore.shared.profile(for: item.sourceID).accountAddress?.nilIfBlank {
+            item.account = address
+        }
         // If no explicit handle was given but the sender looks like an address, use it.
         if item.senderHandle == nil, let s = item.sender, let h = Self.extractAddress(s) {
             item.senderHandle = h

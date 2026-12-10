@@ -66,6 +66,10 @@ struct AddInboxItemIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<InboxItemEntity> {
+        // A capture shortcut run by hand (▶ in the editor) gets no email: don't add an empty item.
+        guard [title, body ?? "", sender ?? ""].contains(where: { $0.nilIfBlank != nil }) else {
+            throw NothingToAdd()
+        }
         let draft = ItemDraft(
             sourceID: source,
             title: title,
@@ -80,8 +84,15 @@ struct AddInboxItemIntent: AppIntent {
             replyShortcut: replyShortcut,
             extraActions: (extraActions ?? []).compactMap(ActionBinding.init(spec:))
         )
-        let (item, _) = InboxStore.shared.upsert(draft)
+        // No id from the origin: hash the content so re-running a shortcut doesn't duplicate items.
+        let (item, _) = InboxStore.shared.upsert(DropFolder.withStableID(draft))
         return .result(value: InboxItemEntity(item: item))
+    }
+}
+
+struct NothingToAdd: Error, CustomLocalizedStringResourceConvertible {
+    var localizedStringResource: LocalizedStringResource {
+        "Nothing to add: no message was passed in. Capture shortcuts run automatically from an Email or Message automation."
     }
 }
 

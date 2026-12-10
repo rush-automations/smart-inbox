@@ -20,6 +20,13 @@ struct SourceProfile: Codable, Hashable, Identifiable {
     var actions: [ActionBinding]
     /// URL used for "Open Original" when the item has no URL of its own. `{handle}` is substituted.
     var openURLTemplate: String?
+    /// nil/true (default): Send runs `replyShortcut` with everything pre-filled.
+    /// false: Send opens a native Mail/Messages draft instead.
+    var silentReplyViaShortcut: Bool? = nil
+    /// The user's address on this source (set during setup); fills in items' Account and the reply's From.
+    var accountAddress: String? = nil
+
+    var usesShortcutForReplies: Bool { silentReplyViaShortcut != false && replyShortcut?.nilIfBlank != nil }
 
     var color: Color {
         switch tint {
@@ -40,27 +47,31 @@ struct SourceProfile: Codable, Hashable, Identifiable {
 }
 
 enum SourceCatalog {
-    static let replyViaGmail = "SI · Reply via Gmail"
-    static let replyViaOutlook = "SI · Reply via Outlook"
-    static let replyViaICloud = "SI · Reply via iCloud Mail"
+    /// One send shortcut for every email source; it reads `account` from the payload to pick the From address.
+    static let replyViaMail = "SI · Reply via Mail"
     static let replyViaMessages = "SI · Reply via Messages"
     static let addToReminders = "SI · Add to Reminders"
     static let blockTime = "SI · Block Time"
 
     static let builtins: [SourceProfile] = [
         SourceProfile(
+            id: "mail", name: "Mail", systemImage: "envelope.fill", tint: "blue",
+            replyKind: .email, replyShortcut: replyViaMail, doneShortcut: nil,
+            actions: [], openURLTemplate: "message://"
+        ),
+        SourceProfile(
             id: "gmail", name: "Gmail", systemImage: "envelope.fill", tint: "red",
-            replyKind: .email, replyShortcut: replyViaGmail, doneShortcut: nil,
+            replyKind: .email, replyShortcut: replyViaMail, doneShortcut: nil,
             actions: [], openURLTemplate: "googlegmail://"
         ),
         SourceProfile(
             id: "outlook", name: "Outlook", systemImage: "envelope.badge.fill", tint: "blue",
-            replyKind: .email, replyShortcut: replyViaOutlook, doneShortcut: nil,
+            replyKind: .email, replyShortcut: replyViaMail, doneShortcut: nil,
             actions: [], openURLTemplate: "ms-outlook://"
         ),
         SourceProfile(
             id: "icloud", name: "iCloud Mail", systemImage: "icloud.fill", tint: "teal",
-            replyKind: .email, replyShortcut: replyViaICloud, doneShortcut: nil,
+            replyKind: .email, replyShortcut: replyViaMail, doneShortcut: nil,
             actions: [], openURLTemplate: "message://"
         ),
         SourceProfile(
@@ -109,6 +120,7 @@ enum SourceCatalog {
         case "imessage", "sms", "message": return "messages"
         case "exchange", "work", "office365", "o365": return "outlook"
         case "google", "googlemail": return "gmail"
+        case "email", "e-mail", "apple mail": return "mail"
         default: return s.replacingOccurrences(of: " ", with: "-")
         }
     }

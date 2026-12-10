@@ -5,6 +5,7 @@ import SwiftUI
 struct SmartInboxApp: App {
     @State private var router = AppRouter()
     @State private var profiles = ProfileStore.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +15,8 @@ struct SmartInboxApp: App {
                 .onOpenURL { router.handle($0) }
                 .onAppear {
                     AppRouterHolder.shared.router = router
+                    let n = DropFolder.importAll()
+                    if n > 0 { router.show("\(n) new item\(n == 1 ? "" : "s") from Shortcuts") }
                     #if DEBUG
                     // Replays URLs from SI_TEST_URLS (space-separated) through the real router.
                     // simctl: SIMCTL_CHILD_SI_TEST_URLS="smartinbox://add?..." xcrun simctl launch …
@@ -30,6 +33,11 @@ struct SmartInboxApp: App {
                 .overlay(alignment: .top) { ToastView(message: router.toast) }
         }
         .modelContainer(InboxStore.shared.container)
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            let n = DropFolder.importAll()
+            if n > 0 { router.show("\(n) new item\(n == 1 ? "" : "s") from Shortcuts") }
+        }
     }
 }
 

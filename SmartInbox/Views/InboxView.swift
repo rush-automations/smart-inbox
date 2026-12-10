@@ -16,7 +16,7 @@ struct InboxView: View {
     }
 
     enum Sheet: String, Identifiable {
-        case starterKit, sources, settings, add
+        case ask, shortcuts, sources, settings, add
         var id: String { rawValue }
     }
 
@@ -29,6 +29,7 @@ struct InboxView: View {
     @State private var sourceFilter: String?
     @State private var now = Date.now
     @State private var sheet: Sheet?
+    @State private var search = ""
 
     private let tick = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
@@ -37,8 +38,15 @@ struct InboxView: View {
     }
 
     private var visibleItems: [InboxItem] {
-        guard let sourceFilter else { return tabItems }
-        return tabItems.filter { $0.sourceID == sourceFilter }
+        var items = tabItems
+        if let sourceFilter { items = items.filter { $0.sourceID == sourceFilter } }
+        if let q = search.nilIfBlank?.lowercased() {
+            items = items.filter {
+                $0.title.lowercased().contains(q) || $0.body.lowercased().contains(q)
+                    || ($0.sender?.lowercased().contains(q) ?? false) || ($0.senderHandle?.lowercased().contains(q) ?? false)
+            }
+        }
+        return items
     }
 
     /// (source id, count) for the coverage strip, in a stable order.
@@ -77,11 +85,17 @@ struct InboxView: View {
             .toolbar { toolbar }
             .sheet(item: $sheet) { sheet in
                 switch sheet {
-                case .starterKit: StarterKitView()
+                case .ask: ChatView()
+                case .shortcuts: ShortcutsGalleryView()
                 case .sources: SourcesView()
                 case .settings: SettingsView()
                 case .add: AddItemView()
                 }
+            }
+            .searchable(text: $search, prompt: "Search senders, subjects, text")
+            .refreshable {
+                let n = DropFolder.importAll()
+                if n > 0 { router.show("\(n) new item\(n == 1 ? "" : "s") from Shortcuts") }
             }
             .onReceive(tick) { now = $0 }
             .onChange(of: tab) { sourceFilter = nil }
@@ -160,12 +174,16 @@ struct InboxView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Menu {
-                Button { sheet = .starterKit } label: { Label("Starter Shortcuts", systemImage: "wand.and.stars") }
+                Button { sheet = .shortcuts } label: { Label("Shortcuts", systemImage: "square.stack.3d.up") }
                 Button { sheet = .sources } label: { Label("Sources", systemImage: "point.3.connected.trianglepath.dotted") }
                 Button { sheet = .settings } label: { Label("Settings", systemImage: "gearshape") }
             } label: {
                 Image(systemName: "slider.horizontal.3")
             }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button { sheet = .ask } label: { Image(systemName: "apple.intelligence") }
+                .accessibilityLabel("Ask your inbox")
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button { sheet = .add } label: { Image(systemName: "square.and.pencil") }
@@ -180,11 +198,11 @@ struct InboxView: View {
                 Label(allItems.isEmpty ? "Nothing flowing in yet" : "Inbox zero", systemImage: allItems.isEmpty ? "tray" : "checkmark.circle")
             } description: {
                 Text(allItems.isEmpty
-                     ? "Smart Inbox fills up from Shortcuts. Set up a starter automation for Gmail, Outlook or Messages, or add an item by hand."
+                     ? "Shortcuts fill this inbox. Add a ready-made shortcut from ☰ › Shortcuts, or add an item by hand."
                      : "Everything is handled or snoozed.")
             } actions: {
                 if allItems.isEmpty {
-                    Button("Set Up Starter Shortcuts") { sheet = .starterKit }
+                    Button("Add Shortcuts") { sheet = .shortcuts }
                         .buttonStyle(.borderedProminent)
                     Button("Add Sample Items") { SampleData.insert(into: context) }
                 }

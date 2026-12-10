@@ -74,7 +74,12 @@ private struct SourceEditor: View {
                     Text("Message").tag(SourceProfile.ReplyKind.message)
                     Text("None").tag(SourceProfile.ReplyKind.none)
                 }
+                Toggle("Send replies via Shortcut", isOn: Binding(
+                    get: { profile.silentReplyViaShortcut ?? true },
+                    set: { profile.silentReplyViaShortcut = $0 }
+                ))
                 TextField("Reply Shortcut", text: optional($profile.replyShortcut))
+                    .disabled(!(profile.silentReplyViaShortcut ?? true))
                 TextField("Done Shortcut (optional)", text: optional($profile.doneShortcut))
                 TextField("Open URL (use {handle})", text: optional($profile.openURLTemplate))
                     .textInputAutocapitalization(.never)
@@ -82,7 +87,7 @@ private struct SourceEditor: View {
             } header: {
                 Text("Two-way routing")
             } footer: {
-                Text("Reply Shortcut runs when you send a reply. Done Shortcut runs when you mark an item done, e.g. to log it or notify someone. Shortcut names must match exactly.")
+                Text("Send runs the Reply Shortcut with everything pre-filled (add it from ☰ › Shortcuts). Turn this off to open a Mail/Messages draft instead. Done Shortcut runs when you mark an item done, e.g. to log it or notify someone. Shortcut names must match exactly.")
             }
 
             Section {

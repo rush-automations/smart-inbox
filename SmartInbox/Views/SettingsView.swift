@@ -41,6 +41,12 @@ struct SettingsView: View {
                     Text("Shown on every item. Each runs the named Shortcut with the item's payload.")
                 }
 
+                Section {
+                    NavigationLink("Capture Log") { CaptureLogView() }
+                } footer: {
+                    Text("What the last captures received from Shortcuts. Useful if items arrive with missing details.")
+                }
+
                 Section("URL Scheme") {
                     LabeledContent("Add", value: "smartinbox://add?title=…")
                     LabeledContent("Open item", value: "smartinbox://item/<id>")
@@ -123,5 +129,24 @@ enum SampleData {
         ]
         for d in drafts { InboxStore.shared.upsert(d) }
         try? context.save()
+    }
+}
+
+struct CaptureLogView: View {
+    @State private var entries = CaptureLog.load().reversed().map { $0 }
+
+    var body: some View {
+        List(entries) { e in
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(e.source) · \(e.at.formatted(date: .abbreviated, time: .shortened))").font(.subheadline.weight(.medium))
+                Text("File: \(e.fileName ?? "none") \(e.fileType ?? "") \(e.fileSize.map { "\($0) bytes" } ?? "")")
+                    .font(.caption).foregroundStyle(.secondary)
+                if let t = e.textPreview { Text("Text: \(t)").font(.caption).lineLimit(4) }
+                if let f = e.filePreview { Text("File starts: \(f)").font(.caption.monospaced()).lineLimit(6) }
+                if let x = e.extra { Text("Extra: \(x)").font(.caption) }
+            }
+        }
+        .overlay { if entries.isEmpty { ContentUnavailableView("No captures yet", systemImage: "tray") } }
+        .navigationTitle("Capture Log")
     }
 }

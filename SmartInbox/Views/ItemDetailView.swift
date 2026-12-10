@@ -29,11 +29,15 @@ private struct ItemDetailContent: View {
 
     @State private var replyText = ""
     @State private var errorMessage: String?
+    @State private var draft: ReplyDraft?
+    /// Used when the item arrived without a reply address.
+    @State private var manualTo = ""
     @FocusState private var replyFocused: Bool
 
     private var profile: SourceProfile { profiles.profile(for: item.sourceID) }
     private var replyShortcut: String? { profiles.replyShortcut(for: item) }
-    private var canReply: Bool { replyShortcut != nil && item.replyRecipient != nil }
+    private var recipient: String? { item.replyRecipient ?? manualTo.nilIfBlank }
+    private var canReply: Bool { profile.replyKind != .none && recipient != nil }
 
     var body: some View {
         List {
@@ -47,7 +51,7 @@ private struct ItemDetailContent: View {
                 }
             }
 
-            if replyShortcut != nil {
+            if profile.replyKind != .none {
                 Section {
                     replyComposer
                 } header: {
@@ -89,7 +93,17 @@ private struct ItemDetailContent: View {
         .onAppear {
             if !item.isRead { item.isRead = true; try? context.save() }
         }
-        .alert("Couldn't run Shortcut", isPresented: .constant(errorMessage != nil), presenting: errorMessage) { _ in
+        .sheet(item: $draft) { d in
+            ReplyComposer(draft: d) { state, detail in
+                ShortcutDispatcher.recordNative(
+                    channel: d.channel == .mail ? "Mail" : "Messages", item: item, text: replyText,
+                    state: state, detail: detail
+                )
+                if state == .sent { replyText = "" }
+            }
+            .ignoresSafeArea()
+        }
+        .alert("Couldn't send", isPresented: .constant(errorMessage != nil), presenting: errorMessage) { _ in
             Button("OK") { errorMessage = nil }
         } message: { Text($0) }
     }
@@ -132,6 +146,12 @@ private struct ItemDetailContent: View {
         VStack(alignment: .leading, spacing: 8) {
             if let to = item.replyRecipient {
                 Text("To: \(to)").font(.caption).foregroundStyle(.secondary)
+            } else {
+                TextField(profile.replyKind == .email ? "To (email address)" : "To (phone or email)", text: $manualTo)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(profile.replyKind == .email ? .emailAddress : .default)
+                    .font(.subheadline)
             }
             if profile.replyKind == .email {
                 Text("Subject: \(item.replySubject)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -140,6 +160,13 @@ private struct ItemDetailContent: View {
                 .lineLimit(3...10)
                 .focused($replyFocused)
             HStack {
+                Button {
+                    openDraft()
+                } label: {
+                    Label("Open Draft", systemImage: "square.and.pencil")
+                }
+                .buttonStyle(.bordered)
+                .disabled(!canReply)
                 Spacer()
                 Button {
                     sendReply()
@@ -154,10 +181,12 @@ private struct ItemDetailContent: View {
 
     @ViewBuilder
     private var replyFooter: some View {
-        if item.replyRecipient == nil {
-            Text("No reply address on this item. Set a Sender Handle in the inbound Shortcut.")
-        } else if let replyShortcut {
-            Text("Runs “\(replyShortcut)”, which sends from your \(profile.name) account. Smart Inbox gets a callback when it finishes.")
+        if recipient == nil {
+            Text("This item arrived without a reply address. Enter one above and it's saved on the item.")
+        } else if profile.usesShortcutForReplies, let replyShortcut {
+            Text("Send runs “\(replyShortcut)” with the recipient, subject and quoted reply filled in. Open Draft shows it in \(profile.replyKind == .email ? "Mail" : "Messages") first. No shortcut yet? Add it from ☰ › Shortcuts.")
+        } else {
+            Text("Send opens a ready-to-send draft\(item.account.map { " from \($0)" } ?? "").")
         }
     }
 
@@ -209,14 +238,54 @@ private struct ItemDetailContent: View {
 
     // MARK: Actions
 
+    private func openDraft() {
+        guard let to = recipient else { return }
+        replyFocused = false
+        sendNatively(text: replyText, to: to)
+    }
+
     private func sendReply() {
-        guard let text = replyText.nilIfBlank else { return }
+        guard let text = replyText.nilIfBlank, let to = recipient else { return }
+        if item.replyRecipient == nil {
+            item.senderHandle = to
+            try? context.save()
+        }
+        replyFocused = false
+        if !profile.usesShortcutForReplies {
+            sendNatively(text: text, to: to)
+            return
+        }
         do {
             try ShortcutDispatcher.run(shortcut: replyShortcut, action: "reply", item: item, text: text)
             replyText = ""
             replyFocused = false
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Native draft from the original account; falls back to mailto:/sms: if compose isn't available.
+    private func sendNatively(text: String, to: String) {
+        switch profile.replyKind {
+        case .email:
+            let body = ShortcutDispatcher.quotedReply(text: text, item: item)
+            if ReplyComposer.canSendMail {
+                draft = ReplyDraft(channel: .mail, to: to, subject: item.replySubject, body: body, from: item.account)
+            } else {
+                var c = URLComponents()
+                c.scheme = "mailto"
+                c.path = to
+                c.queryItems = [URLQueryItem(name: "subject", value: item.replySubject), URLQueryItem(name: "body", value: body)]
+                if let url = c.url { openURL(url) }
+            }
+        case .message:
+            if ReplyComposer.canSendText {
+                draft = ReplyDraft(channel: .message, to: to, subject: "", body: text, from: nil)
+            } else if let url = URL(string: "sms:\(to)") {
+                openURL(url)
+            }
+        case .none:
+            break
         }
     }
 

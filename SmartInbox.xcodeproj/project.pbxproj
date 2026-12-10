@@ -11,7 +11,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		5A1000000000000000000002 /* SmartInbox */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SmartInbox; sourceTree = "<group>"; };
+		5A1000000000000000000002 /* SmartInbox */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SmartInbox;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */

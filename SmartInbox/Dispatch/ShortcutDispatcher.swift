@@ -83,6 +83,14 @@ enum ShortcutDispatcher {
         return entry
     }
 
+    /// Records a reply sent natively (Mail / Messages compose sheet) in the item's history.
+    static func recordNative(channel: String, item: InboxItem, text: String, state: DispatchState, detail: String?) {
+        guard state != .cancelled || detail != nil else { return } // plain cancel: nothing happened
+        item.outbound.append(OutboundEntry(action: "reply", shortcut: channel, text: text, state: state, detail: detail))
+        if state == .sent, ProfileStore.shared.markDoneAfterReply { item.markDone() }
+        InboxStore.shared.save()
+    }
+
     /// Handles `smartinbox://callback?entry=…&item=…&outcome=success|error|cancel`.
     /// Returns a short human-readable status for a toast.
     @discardableResult

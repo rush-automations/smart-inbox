@@ -300,8 +300,15 @@ def main() -> int:
             unsigned = Path(tmp) / f"{name}.shortcut"  # the file name becomes the imported shortcut's name
             unsigned.write_bytes(plistlib.dumps(build(), fmt=plistlib.FMT_BINARY))
             signed = OUT / f"{slug}.shortcut"
-            subprocess.run(["shortcuts", "sign", "--mode", "anyone", "--input", str(unsigned), "--output", str(signed)],
-                           check=True, capture_output=True)
+            result = subprocess.run(
+                ["shortcuts", "sign", "--mode", "anyone", "--input", str(unsigned), "--output", str(signed)],
+                capture_output=True, text=True,
+            )
+            if result.returncode:
+                print(result.stdout, file=sys.stderr)
+                print(result.stderr, file=sys.stderr)
+                print("error: Generate presets on a Mac signed into an Apple Account, then commit the signed files in SmartInbox/Resources/Shortcuts/.", file=sys.stderr)
+                return result.returncode
             print(f"signed {signed.relative_to(ROOT)}  ({name}, {signed.stat().st_size} bytes)")
     return 0
 

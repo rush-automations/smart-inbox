@@ -61,8 +61,18 @@ jobs:
       - name: Check Xcode
         run: xcodebuild -version
 
-      - name: Generate signed preset Shortcuts
-        run: python3 tools/shortcuts/build_shortcuts.py
+      - name: Prepare signed preset Shortcuts
+        continue-on-error: ${{ !inputs.upload }}
+        run: |
+          missing=false
+          for preset in send-to-inbox clipboard-to-inbox sync-day capture-email reply-mail reply-messages remind-me block-time; do
+            if [[ ! -s "SmartInbox/Resources/Shortcuts/$preset.shortcut" ]]; then
+              missing=true
+            fi
+          done
+          if [[ "$missing" == true ]]; then
+            python3 tools/shortcuts/build_shortcuts.py
+          fi
 
       - name: Archive Smart Inbox
         id: archive

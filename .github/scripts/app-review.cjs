@@ -26,6 +26,7 @@ async function main() {
   if (app.attributes.bundleId !== 'smartinbox') throw new Error('Unexpected app bundle ID.');
   console.log(JSON.stringify({ app: { id: app.id, name: app.attributes.name, bundleId: app.attributes.bundleId } }));
   const params = new URLSearchParams({
+    'filter[app]': appID,
     limit: '6',
     sort: '-uploadedDate',
     include: 'preReleaseVersion,buildBetaDetail,betaGroups',
@@ -34,7 +35,7 @@ async function main() {
     'fields[buildBetaDetails]': 'internalBuildState,externalBuildState',
     'fields[betaGroups]': 'isInternalGroup,hasAccessToAllBuilds',
   });
-  const recent = await api(`/v1/apps/${appID}/builds?${params}`);
+  const recent = await api(`/v1/builds?${params}`);
   const included = new Map((recent.included || []).map(item => [`${item.type}/${item.id}`, item.attributes]));
   const attributes = link => link && included.get(`${link.type}/${link.id}`);
   console.log(JSON.stringify({ recentBuilds: recent.data.map(build => ({

@@ -1,0 +1,28 @@
+name: App Review information
+
+on:
+  workflow_dispatch:
+    inputs:
+      update_notes:
+        description: Update review notes (does not submit for review)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Inspect App Store Connect and optionally update notes
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          UPDATE_NOTES: ${{ inputs.update_notes }}
+        run: node .github/scripts/app-review.cjs

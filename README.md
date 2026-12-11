@@ -41,6 +41,10 @@ The release uses the Xcode project's marketing version and a UTC Unix timestamp 
 
 After Apple processes the build, choose it for the version in App Store Connect when preparing an App Review submission.
 
+Before an upload, all eight signed preset files must exist in `SmartInbox/Resources/Shortcuts/`. Generate them with `python3 tools/shortcuts/build_shortcuts.py` on a Mac signed into an Apple Account and commit the resulting `.shortcut` files. Hosted runners may be unable to sign Shortcuts; the App Store Connect API key does not replace that Apple Account. The release workflow reuses existing presets, attempts generation if missing, and rejects an archive missing any preset so gallery buttons cannot silently ship without their files.
+
+For the Guideline 2.1 response, see `assets/app-store/review-notes.txt` and `assets/app-store/4 - Physical device QA and resubmission.md`. The **App Review information** workflow can inspect the live review state and update Notes without exposing the API key. A physical-device recording and QA of the candidate build remain required before resubmission.
+
 ## How it connects to Shortcuts
 
 Smart Notification Center is a control plane in front of Apple Shortcuts. It has no mail APIs, servers or bundled shortcuts.

@@ -25,6 +25,25 @@ async function main() {
   const app = (await api(`/v1/apps/${appID}`)).data;
   if (app.attributes.bundleId !== 'smartinbox') throw new Error('Unexpected app bundle ID.');
   console.log(JSON.stringify({ app: { id: app.id, name: app.attributes.name, bundleId: app.attributes.bundleId } }));
+  const params = new URLSearchParams({
+    limit: '6',
+    sort: '-uploadedDate',
+    include: 'preReleaseVersion,buildBetaDetail,betaGroups',
+    'fields[builds]': 'version,processingState,preReleaseVersion,buildBetaDetail,betaGroups',
+    'fields[preReleaseVersions]': 'version,platform',
+    'fields[buildBetaDetails]': 'internalBuildState,externalBuildState',
+    'fields[betaGroups]': 'isInternalGroup,hasAccessToAllBuilds',
+  });
+  const recent = await api(`/v1/apps/${appID}/builds?${params}`);
+  const included = new Map((recent.included || []).map(item => [`${item.type}/${item.id}`, item.attributes]));
+  const attributes = link => link && included.get(`${link.type}/${link.id}`);
+  console.log(JSON.stringify({ recentBuilds: recent.data.map(build => ({
+    buildNumber: build.attributes.version,
+    processingState: build.attributes.processingState,
+    version: attributes(build.relationships?.preReleaseVersion?.data),
+    testFlight: attributes(build.relationships?.buildBetaDetail?.data),
+    internalGroups: (build.relationships?.betaGroups?.data || []).filter(group => attributes(group)?.isInternalGroup).length,
+  })) }));
   const versions = (await api(`/v1/apps/${appID}/appStoreVersions?limit=50`)).data;
   for (const version of versions) {
     console.log(JSON.stringify({ version: { id: version.id, ...version.attributes } }));

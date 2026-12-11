@@ -1,0 +1,26 @@
+Smart Notification Center (in-app title: Smart Inbox)
+
+1. Recording
+The requested physical-device recording must be attached before resubmission. This note does not certify that recording or device QA has been completed.
+
+2. Purpose and audience
+A personal productivity inbox for individuals who use Apple Shortcuts to collect and act on their own email, messages, calendar events, reminders and notes. It reduces switching between apps through one searchable queue, done/snooze controls, replies and optional on-device AI. It is for the general public, not restricted to a business or organization. It does not automatically read other apps or intercept system notifications.
+
+3. Access and setup
+No app account, registration, login, password or demo credentials are needed. On first launch, tap Add Sample Items, or open the top-left sliders menu > Settings > Add Sample Items. Examples are built in; no external sample file is required.
+Open an item to read it. Search or tap a source chip to filter. Mark an item Done, view it in Done and move it back to Inbox. Snooze an item and find it in Snoozed. The top-right compose button adds an item manually. Settings > Delete All Items removes inbox records; there is no app account to delete.
+For real input, create a shortcut in Apple's Shortcuts app using this app's Add Inbox Item action, with Title, Source and Body. Run it and reopen Smart Inbox. Alternatively save text, JSON or .eml files into Files > On My iPhone/iPad > Smart Notification Center > Inbox; reopen the app or pull to refresh to import. Imported files are removed from that folder.
+The sliders menu > Shortcuts lists presets. Install the desired shortcut using Add and the Shortcuts import flow. Reply Send runs the named reply shortcut; Open Draft opens Mail/Messages. Configure a personal test account in Apple Mail or Messages and use your own recipient for send testing. Email automation requires an account in Apple Mail; Gmail/Outlook apps alone do not supply that automation. Grant permissions requested by Apple's apps. Sources configures shortcut names/actions. The app does not supply email or messaging accounts.
+Ask your inbox (Apple Intelligence icon, top right): enable Apple Intelligence on a compatible device, allow model download to finish, then ask "What needs a reply from me?" Optional Ask availability does not prevent manual inbox use.
+
+4. Services and platforms
+Apple Shortcuts/App Intents for user-configured import and outbound actions; SwiftData for local storage; Foundation Models for optional on-device AI; Apple Mail/MessageUI/Messages for drafts and sending; Files for import; Calendar/Reminders through user-run shortcuts. Mail/messaging providers are the user's existing providers. No developer backend, remote AI API, third-party SDK, analytics, ads, tracking, authentication service or payment processor. User-created shortcuts may contact services selected by the user.
+
+5. Regions
+No app-defined regional restrictions or regional content catalog. Core manual inbox features are the same wherever distributed. Ask depends on Apple's device, OS, language, region and model availability. Mail/Messages/Shortcuts actions depend on their availability, user account configuration and permissions. The interface is English.
+
+6. Regulation and protected material
+A general productivity tool, not a regulated service. No licensed third-party content catalog is provided. Users import their own content. There is no public content feed, user discovery, in-app social network or app-hosted sharing between users; no public-content reporting/blocking flow applies. Outgoing replies use the user's existing Mail/Messages/Shortcuts apps.
+
+7. In-App Purchase
+No In-App Purchases, subscriptions, paid feature unlocks or paywalls are implemented.

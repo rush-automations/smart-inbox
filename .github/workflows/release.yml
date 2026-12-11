@@ -61,6 +61,9 @@ jobs:
       - name: Check Xcode
         run: xcodebuild -version
 
+      - name: Generate signed preset Shortcuts
+        run: python3 tools/shortcuts/build_shortcuts.py
+
       - name: Archive Smart Inbox
         id: archive
         env:
@@ -107,6 +110,16 @@ jobs:
             codesign --force --sign - "$app"
             info="$app/Info.plist"
           fi
+          resources="$app"
+          if [[ "$PLATFORM" == mac ]]; then
+            resources="$app/Contents/Resources"
+          fi
+          for preset in send-to-inbox clipboard-to-inbox sync-day capture-email reply-mail reply-messages remind-me block-time; do
+            if [[ ! -s "$resources/$preset.shortcut" ]]; then
+              echo "::error::Missing bundled preset: $preset.shortcut"
+              exit 1
+            fi
+          done
           codesign --verify --strict "$app"
 
           bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$info")"

@@ -15,6 +15,7 @@ struct ShortcutsGalleryView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var sharing: SharedFile?
+    @State private var importError: String?
     @State private var installed: Set<String> = Set(PresetShortcuts.all.filter(\.isInstalled).map(\.id))
 
     var body: some View {
@@ -69,17 +70,33 @@ struct ShortcutsGalleryView: View {
                 }
                 .presentationDetents([.medium, .large])
             }
+            .alert("Couldn't add shortcut", isPresented: Binding(
+                get: { importError != nil },
+                set: { if !$0 { importError = nil } }
+            )) {
+                Button("OK") { importError = nil }
+            } message: {
+                Text(importError ?? "Please try again.")
+            }
         }
     }
 
     private func add(_ preset: PresetShortcut) {
-        guard let url = try? preset.shareableFileURL() else { return }
+        let url: URL
+        do {
+            url = try preset.shareableFileURL()
+        } catch {
+            importError = "The shortcut file couldn't be opened. \(error.localizedDescription)"
+            return
+        }
         #if targetEnvironment(macCatalyst)
         // On the Mac, opening a .shortcut file shows Shortcuts' own "Add Shortcut" dialog.
         UIApplication.shared.open(url) { opened in
             if opened {
                 preset.isInstalled = true
                 installed.insert(preset.id)
+            } else {
+                importError = "Shortcuts couldn't open the file. Check that the Shortcuts app is available and try again."
             }
         }
         #else
